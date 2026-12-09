@@ -6,6 +6,7 @@ from core.models import (
     ProductContent,
     ProductFile,
     ProductType,
+    PortalNotice,
     Release,
     TrustedJupyterHub,
 )
@@ -13,6 +14,15 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
+
+
+@admin.register(PortalNotice)
+class PortalNoticeAdmin(admin.ModelAdmin):
+    list_display = ("title", "severity", "is_active", "updated_at")
+    list_editable = ("is_active",)
+    list_filter = ("is_active", "severity")
+    search_fields = ("title", "message")
+    readonly_fields = ("updated_at",)
 
 
 @admin.register(Process)
