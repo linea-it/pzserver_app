@@ -69,6 +69,12 @@ export default function HubAccess() {
     }
   }
 
+  function hubStatus(hub) {
+    if (!hub.available) return { color: 'warning', label: 'Unavailable' }
+    if (hub.authorized) return { color: 'success', label: 'Authorized' }
+    return { color: 'default', label: 'Not authorized' }
+  }
+
   return (
     <Box
       component="main"
@@ -180,20 +186,8 @@ export default function HubAccess() {
                       <Chip
                         size="small"
                         variant="outlined"
-                        color={
-                          !hub.available
-                            ? 'warning'
-                            : hub.authorized
-                            ? 'success'
-                            : 'default'
-                        }
-                        label={
-                          !hub.available
-                            ? 'Unavailable'
-                            : hub.authorized
-                            ? 'Authorized'
-                            : 'Not authorized'
-                        }
+                        color={hubStatus(hub).color}
+                        label={hubStatus(hub).label}
                       />
                     </Stack>
                     <Typography

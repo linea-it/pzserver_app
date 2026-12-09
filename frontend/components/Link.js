@@ -9,16 +9,8 @@ export const NextLinkComposed = forwardRef(function NextLinkComposed(
   props,
   ref
 ) {
-  const {
-    to,
-    linkAs,
-    replace,
-    scroll,
-    shallow,
-    prefetch,
-    locale,
-    ...other
-  } = props
+  const { to, linkAs, replace, scroll, shallow, prefetch, locale, ...other } =
+    props
 
   return (
     <NextLink

@@ -35,6 +35,7 @@ from core.views import (
     which_environment,
 )
 from core.views.hub_access import HubAccessView
+from core.views.portal_notice import PortalNoticeView
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
@@ -67,6 +68,7 @@ urlpatterns = [
     path("api/teste/", teste, name="teste"),
     path("api/", include(route.urls)),
     path("api/hub-access/", HubAccessView.as_view(), name="hub_access"),
+    path("api/portal-notices/", PortalNoticeView.as_view(), name="portal_notices"),
     path("api/hub-access/<int:hub_id>/", HubAccessView.as_view(), name="hub_access_detail"),
     # Autenticacao
     path("api/auth/", include("drf_social_oauth2.urls", namespace="drf")),

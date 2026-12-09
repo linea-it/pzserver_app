@@ -83,12 +83,12 @@ export default function ProductDataGrid(props) {
   if (status !== 'success' || !data) return null
 
   function makeColumns(names, sampleRows = []) {
-    const safeNames =
-      Array.isArray(names) && names.length > 0
-        ? names
-        : sampleRows.length > 0 && sampleRows[0] != null
-          ? Object.keys(sampleRows[0])
-          : []
+    let safeNames = []
+    if (Array.isArray(names) && names.length > 0) {
+      safeNames = names
+    } else if (sampleRows.length > 0 && sampleRows[0] != null) {
+      safeNames = Object.keys(sampleRows[0])
+    }
 
     const cols = safeNames.map(name => {
       return {

@@ -15,3 +15,4 @@ from core.models.product_download_archive import (
 from core.models.trusted_jupyterhub import TrustedJupyterHub
 
 from core.models.jupyterhub_consent import JupyterHubConsent
+from core.models.portal_notice import PortalNotice
