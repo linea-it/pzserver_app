@@ -173,13 +173,13 @@ Later processes only need `PzServer(host="localhost")`. Use the same API origin
 in the browser and the package. HTTP is permitted only for loopback development.
 The package stores credentials privately by endpoint, refreshes before expiry,
 and locks refresh across processes. `logout` removes local credentials without
-server revocation. Legacy tokens and Hub authentication are unchanged.
+server revocation. Existing manual tokens remain available.
 
 Validation also exercised the real HTTP flow against a disposable local Django
 server and separate database: admin session, CSRF consent, package login, two
 instances, refresh rotation and revocation. No real SATOSA login was used in that
-automated test. The Python package suite passed **141 tests** after rebasing the
-implementation onto the current main branch.
+automated test. The Python package suite passed 137 tests after removing Hub
+authentication.
 
 
 ## Connected applications
@@ -193,7 +193,7 @@ environment identities. A confirmation dialog is required before revocation.
 `GET /api/device-access/` returns metadata only. `PATCH` and `DELETE` on
 `/api/device-access/<uuid>/` rename or revoke an individual authorization.
 Management requires the configured web OAuth client or a Django session (with
-CSRF for mutations). Device, manual and partner credentials cannot manage these
+CSRF for mutations). Device and manual credentials cannot manage these
 records. Other users' records return 404.
 
 A durable `DeviceAccess` record tracks the toolkit token family, rather than a
@@ -201,7 +201,7 @@ single refresh token. Rotation locks that record inside the toolkit transaction;
 revocation uses the same lock, marks it revoked, revokes the family's refresh
 tokens and deletes its access tokens. Rotation cannot restore an access revoked
 concurrently. Requests authenticated before revocation may finish. Other Device
-connections, web login and manual/Hub tokens are unchanged.
+connections, web login and manual tokens are unchanged.
 
 Apply migrations 0066 and 0067 before serving the updated code. Existing Device
 families are imported so they can also be managed; web credentials are excluded.
