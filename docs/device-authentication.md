@@ -20,7 +20,7 @@ bridge fails closed if unset and rejects all other applications, including Devic
 clients. No client secret is needed for Device Flow.
 
 Preserve the existing database, SATOSA metadata, SAML certificates, trusted
-origins and host settings. No new JupyterHub registration is needed. Before
+origins and host settings. Before
 serving the updated backend, run inside its container:
 
 ```bash
@@ -45,9 +45,10 @@ missing; `0066_portalnotice` is now a compatibility step with no operations.
 Existing portal notices remain in the table. Apply the full migration plan in a
 backend container before serving Device Flow.
 
-This branch still contains JupyterHub authentication and its migrations. Remove
-that integration and reconcile its schema before deploying Device Flow to an
-environment where JupyterHub authentication must remain absent.
+The retired JupyterHub migration names remain as empty compatibility steps.
+`0070_remove_jupyterhub_tables` removes their tables if an older environment
+created them. It leaves production unchanged because those tables were never
+installed there. The client cleanup must be released with this backend change.
 
 ## Real login smoke test
 
@@ -95,7 +96,7 @@ credentials and automatic renewal. Connected applications can be renamed and rev
   and web clients retain their existing policy.
 - The social conversion endpoint rejects Device clients; they must use approval.
 - The dedicated token endpoint accepts only Device issuance and Device refresh.
-  Existing SATOSA, manual token and JupyterHub authentication are retained.
+  Existing SATOSA and manual-token authentication are retained.
 
 Changes to the pinned toolkit must rerun these regressions before release. Do
 not remove a local guard solely because the library advertises Device Flow.

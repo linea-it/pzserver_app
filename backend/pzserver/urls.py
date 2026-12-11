@@ -39,7 +39,6 @@ from core.views.device_oauth import (
     WebConvertTokenView,
     WebTokenView,
 )
-from core.views.hub_access import HubAccessView
 from core.views.portal_notice import PortalNoticeView
 from django.conf import settings
 from django.contrib import admin
@@ -76,9 +75,7 @@ urlpatterns = [
     path("which_environment/", which_environment),
     path("api/teste/", teste, name="teste"),
     path("api/", include(route.urls)),
-    path("api/hub-access/", HubAccessView.as_view(), name="hub_access"),
     path("api/portal-notices/", PortalNoticeView.as_view(), name="portal_notices"),
-    path("api/hub-access/<int:hub_id>/", HubAccessView.as_view(), name="hub_access_detail"),
     path("api/device-access/", DeviceAccessView.as_view()),
     path("api/device-access/<uuid:access_id>/", DeviceAccessView.as_view()),
     # Autenticacao

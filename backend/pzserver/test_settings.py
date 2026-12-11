@@ -199,7 +199,6 @@ if ORCHEST_URL:
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "core.authentication.JupyterHubAuthentication",
         "oauth2_provider.contrib.rest_framework.OAuth2Authentication",
         "drf_social_oauth2.authentication.SocialAuthentication",
         "rest_framework.authentication.TokenAuthentication",
@@ -238,14 +237,8 @@ OAUTH2_PROVIDER = {
 }
 
 
-# Shared across API workers; no Hub bearer secrets are stored in this cache.
 CACHES = {
     "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
-    "jupyterhub": {
-        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-        "LOCATION": "jupyterhub_validation_cache",
-        "TIMEOUT": 300,
-    },
 }
 
 OAUTH2_PROVIDER_APPLICATION_MODEL = "oauth2_provider.Application"

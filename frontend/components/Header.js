@@ -209,7 +209,6 @@ function Header(props) {
             >
               Connected applications
             </MenuItem>
-            {/* <MenuItem onClick={() => { handleClose(); router.push('/hub_access') }}>JupyterHub access</MenuItem> */}
             <MenuItem onClick={logout}>
               <ListItemIcon>
                 <Logout fontSize="small" />
