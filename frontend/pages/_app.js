@@ -9,6 +9,7 @@ import PropTypes from 'prop-types'
 import { useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from 'react-query'
 import AlertEnvironment from '../components/AlertEnvironment'
+import PortalNotices from '../components/PortalNotices'
 import { AuthProvider } from '../contexts/AuthContext'
 import { whichEnvironment } from '../services/api'
 import '../styles/global.css'
@@ -25,7 +26,6 @@ export default function MyApp(props) {
   const { Component, pageProps } = props
   const route = useRouter()
   const [darkMode, setDarkMode] = useState(false)
-  const [scrollNeeded, setScrollNeeded] = useState(false)
   const [isDev, setIsDev] = useState(false)
 
   useEffect(() => {
@@ -48,21 +48,7 @@ export default function MyApp(props) {
     if (darkModePreference) {
       setDarkMode(darkModePreference === '1')
     }
-
-    handleScroll()
   }, [])
-
-  useEffect(() => {
-    handleScroll()
-  }, [route.pathname])
-
-  const handleScroll = () => {
-    const contentHeight = document.body.scrollHeight
-    const windowHeight = window.innerHeight
-    const hasVerticalScrollbar = contentHeight > windowHeight
-
-    setScrollNeeded(hasVerticalScrollbar)
-  }
 
   return (
     <>
@@ -98,9 +84,8 @@ export default function MyApp(props) {
             sx={{
               display: 'flex',
               flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '100vh',
-              overflowY: scrollNeeded ? 'hidden' : 'hidden'
+              justifyContent: 'flex-start',
+              minHeight: '100vh'
             }}
           >
             <AuthProvider>
@@ -111,9 +96,14 @@ export default function MyApp(props) {
                   route={route}
                 />
               )}
-              {isDev && <AlertEnvironment />}
+              {route.pathname !== '/login' && <PortalNotices isDev={isDev} />}
+              {isDev && route.pathname === '/login' && <AlertEnvironment />}
               <Component {...pageProps} />
-              {route.pathname !== '/login' && <Footer />}
+              {route.pathname !== '/login' && (
+                <Box sx={{ mt: 'auto' }}>
+                  <Footer />
+                </Box>
+              )}
             </AuthProvider>
           </Box>
         </ThemeProvider>

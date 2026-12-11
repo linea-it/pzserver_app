@@ -20,7 +20,7 @@ bridge fails closed if unset and rejects all other applications, including Devic
 clients. No client secret is needed for Device Flow.
 
 Preserve the existing database, SATOSA metadata, SAML certificates, trusted
-origins and host settings. No new JupyterHub registration is needed. Before
+origins and host settings. Before
 serving the updated backend, run inside its container:
 
 ```bash
@@ -34,6 +34,21 @@ The idempotent registration command creates the public client
 modify an existing incompatible client. There is no client secret to distribute.
 The toolkit includes new database migrations; apply them before using the flow.
 The older experimental client ID ending in `-poc` is not used.
+
+## Portal notice migration history
+
+The production notices release recorded `core.0063_portalnotice`, while `main`
+recorded `core.0066_portalnotice` after the JupyterHub migrations. This branch
+keeps both migration names. `0063_portalnotice` creates the table only when it is
+missing; `0066_portalnotice` is now a compatibility step with no operations.
+`0069_merge_portalnotice_device_flow` joins both histories with Device Flow.
+Existing portal notices remain in the table. Apply the full migration plan in a
+backend container before serving Device Flow.
+
+The retired JupyterHub migration names remain as empty compatibility steps.
+`0070_remove_jupyterhub_tables` removes their tables if an older environment
+created them. It leaves production unchanged because those tables were never
+installed there. The client cleanup must be released with this backend change.
 
 ## Real login smoke test
 
@@ -81,7 +96,7 @@ credentials and automatic renewal. Connected applications can be renamed and rev
   and web clients retain their existing policy.
 - The social conversion endpoint rejects Device clients; they must use approval.
 - The dedicated token endpoint accepts only Device issuance and Device refresh.
-  Existing SATOSA, manual token and JupyterHub authentication are retained.
+  Existing SATOSA and manual-token authentication are retained.
 
 Changes to the pinned toolkit must rerun these regressions before release. Do
 not remove a local guard solely because the library advertises Device Flow.
@@ -158,13 +173,13 @@ Later processes only need `PzServer(host="localhost")`. Use the same API origin
 in the browser and the package. HTTP is permitted only for loopback development.
 The package stores credentials privately by endpoint, refreshes before expiry,
 and locks refresh across processes. `logout` removes local credentials without
-server revocation. Legacy tokens and Hub authentication are unchanged.
+server revocation. Existing manual tokens remain available.
 
 Validation also exercised the real HTTP flow against a disposable local Django
 server and separate database: admin session, CSRF consent, package login, two
 instances, refresh rotation and revocation. No real SATOSA login was used in that
-automated test. The Python package suite passed **141 tests** after rebasing the
-implementation onto the current main branch.
+automated test. The Python package suite passed 137 tests after removing Hub
+authentication.
 
 
 ## Connected applications
@@ -178,7 +193,7 @@ environment identities. A confirmation dialog is required before revocation.
 `GET /api/device-access/` returns metadata only. `PATCH` and `DELETE` on
 `/api/device-access/<uuid>/` rename or revoke an individual authorization.
 Management requires the configured web OAuth client or a Django session (with
-CSRF for mutations). Device, manual and partner credentials cannot manage these
+CSRF for mutations). Device and manual credentials cannot manage these
 records. Other users' records return 404.
 
 A durable `DeviceAccess` record tracks the toolkit token family, rather than a
@@ -186,7 +201,7 @@ single refresh token. Rotation locks that record inside the toolkit transaction;
 revocation uses the same lock, marks it revoked, revokes the family's refresh
 tokens and deletes its access tokens. Rotation cannot restore an access revoked
 concurrently. Requests authenticated before revocation may finish. Other Device
-connections, web login and manual/Hub tokens are unchanged.
+connections, web login and manual tokens are unchanged.
 
 Apply migrations 0066 and 0067 before serving the updated code. Existing Device
 families are imported so they can also be managed; web credentials are excluded.

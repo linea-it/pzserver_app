@@ -31,7 +31,6 @@ import {
 import MoreIcon from '@mui/icons-material/MoreVert'
 import PropTypes from 'prop-types'
 import React from 'react'
-import TokenDialog from '../components/TokenDialog'
 import { useAuth } from '../contexts/AuthContext'
 import useStyles from '../styles/components/Header'
 import Link from './Link'
@@ -42,7 +41,6 @@ function Header(props) {
   const router = useRouter()
   const { user, logout } = useAuth()
   const [anchorEl, setAnchorEl] = React.useState(null)
-  const [open, setOpen] = React.useState(false)
   const [mobileOpen, setMobileOpen] = React.useState(false)
 
   const drawerWidth = 240
@@ -83,15 +81,6 @@ function Header(props) {
 
   const handleClose = () => {
     setAnchorEl(null)
-  }
-
-  const handleTokenOpen = () => {
-    setAnchorEl(null)
-    setOpen(true)
-  }
-
-  const handleTokenClose = () => {
-    setOpen(false)
   }
 
   const handleToggleDarkMode = () => {
@@ -212,9 +201,14 @@ function Header(props) {
               </ListSubheader>
             )}
             {user?.username && <Divider />}
-            {/* <MenuItem onClick={handleTokenOpen}>API Token</MenuItem> */}
-            <MenuItem onClick={() => { handleClose(); router.push('/connected_applications') }}>Connected applications</MenuItem>
-            {/* <MenuItem onClick={() => { handleClose(); router.push('/hub_access') }}>JupyterHub access</MenuItem> */}
+            <MenuItem
+              onClick={() => {
+                handleClose()
+                router.push('/connected_applications')
+              }}
+            >
+              Connected applications
+            </MenuItem>
             <MenuItem onClick={logout}>
               <ListItemIcon>
                 <Logout fontSize="small" />
@@ -310,7 +304,6 @@ function Header(props) {
           </div> */}
         </Grid>
       )}
-      <TokenDialog open={open} onClose={handleTokenClose} />
     </div>
   )
 }
