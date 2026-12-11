@@ -6,6 +6,7 @@ import {
   List,
   ListItem,
   ListItemIcon,
+  ListSubheader,
   Menu,
   MenuItem,
   Link as MuiLink,
@@ -30,7 +31,6 @@ import {
 import MoreIcon from '@mui/icons-material/MoreVert'
 import PropTypes from 'prop-types'
 import React from 'react'
-import TokenDialog from '../components/TokenDialog'
 import { useAuth } from '../contexts/AuthContext'
 import useStyles from '../styles/components/Header'
 import Link from './Link'
@@ -41,7 +41,6 @@ function Header(props) {
   const router = useRouter()
   const { user, logout } = useAuth()
   const [anchorEl, setAnchorEl] = React.useState(null)
-  const [open, setOpen] = React.useState(false)
   const [mobileOpen, setMobileOpen] = React.useState(false)
 
   const drawerWidth = 240
@@ -82,15 +81,6 @@ function Header(props) {
 
   const handleClose = () => {
     setAnchorEl(null)
-  }
-
-  const handleTokenOpen = () => {
-    setAnchorEl(null)
-    setOpen(true)
-  }
-
-  const handleTokenClose = () => {
-    setOpen(false)
   }
 
   const handleToggleDarkMode = () => {
@@ -195,14 +185,29 @@ function Header(props) {
             open={Boolean(anchorEl)}
             onClose={handleClose}
           >
-            <MenuItem onClick={handleTokenOpen}>API Token</MenuItem>
+            {user?.username && (
+              <ListSubheader
+                disableSticky
+                sx={{
+                  color: 'text.primary',
+                  fontSize: '1rem',
+                  fontWeight: 600,
+                  maxWidth: 280,
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere'
+                }}
+              >
+                {user.username}
+              </ListSubheader>
+            )}
+            {user?.username && <Divider />}
             <MenuItem
               onClick={() => {
                 handleClose()
-                router.push('/hub_access')
+                router.push('/connected_applications')
               }}
             >
-              JupyterHub access
+              Connected applications
             </MenuItem>
             <MenuItem onClick={logout}>
               <ListItemIcon>
@@ -299,7 +304,6 @@ function Header(props) {
           </div> */}
         </Grid>
       )}
-      <TokenDialog open={open} onClose={handleTokenClose} />
     </div>
   )
 }
