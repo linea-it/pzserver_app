@@ -167,16 +167,14 @@ export default function Products() {
       <Box sx={{ mb: 2 }}>
         <Typography variant="body1" component="div">
           <p>
-            <strong>
-              Official Rubin Observatory PZ Data Products
-            </strong>{' '}
-            will be made available starting with <strong>DR1</strong>.
+            <strong>Official Rubin Observatory PZ Data Products</strong> will be
+            made available starting with <strong>DR1</strong>.
           </p>
 
           <p>
             Preliminary data products generated during commissioning activities
-            and classified as <strong>user-generated data products</strong>{' '}
-            have been shared with the LSST community by the{' '}
+            and classified as <strong>user-generated data products</strong> have
+            been shared with the LSST community by the{' '}
             <strong>Photo-z Science Unit</strong>.
           </p>
 

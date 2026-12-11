@@ -86,6 +86,9 @@ export default function ConnectedApplications() {
     }
   }
 
+  let saveLabel = action === 'rename' ? 'Save name' : 'Revoke access'
+  if (busy) saveLabel = 'Saving…'
+
   return (
     <Box
       component="main"
@@ -291,11 +294,7 @@ export default function ConnectedApplications() {
             disabled={busy || (action === 'rename' && !name.trim())}
             onClick={save}
           >
-            {busy
-              ? 'Saving…'
-              : action === 'rename'
-              ? 'Save name'
-              : 'Revoke access'}
+            {saveLabel}
           </Button>
         </DialogActions>
       </Dialog>

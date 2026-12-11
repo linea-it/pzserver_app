@@ -35,6 +35,20 @@ modify an existing incompatible client. There is no client secret to distribute.
 The toolkit includes new database migrations; apply them before using the flow.
 The older experimental client ID ending in `-poc` is not used.
 
+## Portal notice migration history
+
+The production notices release recorded `core.0063_portalnotice`, while `main`
+recorded `core.0066_portalnotice` after the JupyterHub migrations. This branch
+keeps both migration names. `0063_portalnotice` creates the table only when it is
+missing; `0066_portalnotice` is now a compatibility step with no operations.
+`0069_merge_portalnotice_device_flow` joins both histories with Device Flow.
+Existing portal notices remain in the table. Apply the full migration plan in a
+backend container before serving Device Flow.
+
+This branch still contains JupyterHub authentication and its migrations. Remove
+that integration and reconcile its schema before deploying Device Flow to an
+environment where JupyterHub authentication must remain absent.
+
 ## Real login smoke test
 
 1. POST a form (`application/x-www-form-urlencoded`) to
