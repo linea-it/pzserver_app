@@ -1,3 +1,5 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import mock
 
@@ -5,6 +7,7 @@ from core.models import Pipeline, Process, Product, ProductStatus, ProductType, 
 from core.process.builders.upload_builder import UploadBuilder
 from core.process.service import ProcessService
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
 
@@ -114,6 +117,75 @@ class ProcessServiceTestCase(TestCase):
             },
             self.process.used_config,
         )
+
+    @mock.patch("core.process.service.InputsBuilder.build")
+    @mock.patch("core.process.service.Maestro")
+    def test_submit_crc_merges_defaults_and_accepts_legacy_overrides(
+        self, maestro_cls, build_inputs
+    ):
+        defaults = {
+            "executor": {"name": "slurm"},
+            "inputs": {"specz": [{"path": "/example.parquet"}]},
+            "param": {
+                "run": {
+                    "combine_type": "concatenate",
+                    "tie_treatment_option": "remove_all",
+                    "flags_translation_file": "/pipeline/flags_translation.yaml",
+                },
+                "filters": {"object_type_homogenized": {"include_star": False}},
+                "output": {"extra_columns": {"OLD": "float"}},
+            },
+        }
+        self.pipeline.system_config = defaults
+        self.pipeline.save(update_fields=["system_config"])
+        self.process.used_config = {
+            "param": {
+                "run": {"combine_type": "concatenate"},
+                "combine_type": "concatenate_and_mark_duplicates",
+                "filters": {"z_flag_homogenized_value_to_cut": 0},
+                "output": {"extra_columns": {}},
+            }
+        }
+        inputs = [{"path": "/uploads/selected.parquet", "columns": {"id": None}}]
+        build_inputs.return_value = inputs
+        maestro = maestro_cls.return_value
+        maestro.start.side_effect = lambda *, pipeline, config: {
+            "id": 123,
+            "path_str": f"{pipeline}/00000123",
+            "used_config": config,
+        }
+        flags = SimpleUploadedFile("flags.yaml", b"flags: []")
+        request = SimpleNamespace(
+            data={"output_format": "fits"}, FILES={"flags_translation_file": flags}
+        )
+
+        with TemporaryDirectory() as upload_dir, override_settings(UPLOAD_DIR=upload_dir):
+            ProcessService(request, self.process).submit()
+            saved_flags = Path(upload_dir, self.upload.path, "flags.yaml")
+            self.assertEqual(saved_flags.read_bytes(), b"flags: []")
+
+        self.process.refresh_from_db()
+        config = self.process.used_config
+        self.assertEqual(config["executor"], defaults["executor"])
+        self.assertEqual(config["inputs"]["specz"], inputs)
+        self.assertEqual(config["output_format"], "fits")
+        self.assertEqual(
+            config["param"],
+            {
+                "run": {
+                    "combine_type": "concatenate_and_mark_duplicates",
+                    "tie_treatment_option": "remove_all",
+                    "flags_translation_file": str(saved_flags),
+                },
+                "filters": {
+                    "z_flag_homogenized_value_to_cut": 0,
+                    "object_type_homogenized": {"include_star": False},
+                },
+                "output": {"extra_columns": {}},
+            },
+        )
+        self.pipeline.refresh_from_db()
+        self.assertEqual(self.pipeline.system_config, defaults)
 
     @override_settings(
         DATASETS_DIR="/datasets",
