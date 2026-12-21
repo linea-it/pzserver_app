@@ -380,7 +380,11 @@ function SpeczCatalogs() {
               >
                 Clear form
               </Button>
-              <Button variant="contained" onClick={handleRun} disabled={!pipeline}>
+              <Button
+                variant="contained"
+                onClick={handleRun}
+                disabled={!pipeline}
+              >
                 Run
               </Button>
             </Box>
