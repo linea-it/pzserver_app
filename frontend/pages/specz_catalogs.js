@@ -29,6 +29,20 @@ import SpeczData from '../components/SpeczData'
 import { getPipelineByName } from '../services/pipeline'
 import { submitProcess } from '../services/process'
 
+function getPipelineDefaults(config) {
+  const combineType =
+    config?.param?.run?.combine_type ?? config?.param?.combine_type
+  const flag =
+    config?.param?.filters?.z_flag_homogenized_value_to_cut ??
+    config?.param?.z_flag_homogenized_value_to_cut
+
+  return {
+    combineType: combineType ?? 'concatenate',
+    flagToCut: flag == null ? '3.0' : Number(flag).toFixed(1),
+    outputFormat: config?.output_format ?? 'parquet'
+  }
+}
+
 function SpeczCatalogs() {
   const theme = useTheme()
 
@@ -42,12 +56,8 @@ function SpeczCatalogs() {
   const [openDialog, setOpenDialog] = useState(false)
   const [snackbarMessage, setSnackbarMessage] = useState('')
   const [snackbarColor, setSnackbarColor] = useState('')
-  const [initialData, setInitialData] = useState({
-    param: {
-      debug: true
-    }
-  })
-  const [data, setData] = useState(initialData)
+  const [pipeline, setPipeline] = useState(null)
+  const [description, setDescription] = useState('')
   const [fieldErrors] = useState({})
   const [selectedProducts, setSelectedProducts] = useState([])
   const [outputFormat, setOutputFormat] = useState('parquet')
@@ -62,8 +72,11 @@ function SpeczCatalogs() {
         })
         const pipelineData = response.data.results[0]
 
-        setInitialData(pipelineData)
-        setData(pipelineData.system_config)
+        const defaults = getPipelineDefaults(pipelineData.system_config)
+        setPipeline(pipelineData)
+        setResolveDuplicates(defaults.combineType)
+        setFlagToCut(defaults.flagToCut)
+        setOutputFormat(defaults.outputFormat)
       } catch (error) {
         console.error('Error fetching pipeline data from API', error)
       }
@@ -72,18 +85,13 @@ function SpeczCatalogs() {
   }, [])
 
   const handleClearForm = () => {
+    const defaults = getPipelineDefaults(pipeline?.system_config)
     setCombinedCatalogName('')
-    setFlagToCut('3.0')
+    setDescription('')
+    setFlagToCut(defaults.flagToCut)
     setSelectedProducts([])
-    setOutputFormat('parquet')
-    setResolveDuplicates('concatenate')
-    setData(prevData => ({
-      ...initialData.system_config,
-      param: {
-        ...initialData.system_config.param,
-        description: ''
-      }
-    }))
+    setOutputFormat(defaults.outputFormat)
+    setResolveDuplicates(defaults.combineType)
   }
 
   const handleResolveDuplicates = event => {
@@ -128,19 +136,17 @@ function SpeczCatalogs() {
       .replace(/[\s*,\-*/]+/g, '_')
 
     try {
-      const pipelineId = initialData.id
-
       // Create the JSON object
       const processData = {
         display_name: sanitizedCatalogName,
-        pipeline: pipelineId,
+        pipeline: pipeline.id,
         used_config: {
           param: {
-            combine_type: resolveDuplicates,
-            z_flag_homogenized_value_to_cut: parseFloat(flagToCut)
+            run: { combine_type: resolveDuplicates },
+            filters: { z_flag_homogenized_value_to_cut: Number(flagToCut) }
           }
         },
-        description: data.param.description,
+        description,
         inputs: selectedProducts.map(product => product.id),
         output_format: outputFormat
       }
@@ -160,17 +166,6 @@ function SpeczCatalogs() {
       setIsSubmitting(false)
       setIsLoading(false)
     }
-  }
-
-  const handleInputValue = event => {
-    const { name, value } = event.target
-    setData(prevData => ({
-      ...prevData,
-      param: {
-        ...prevData.param,
-        [name]: value
-      }
-    }))
   }
 
   const handleProductSelection = selectedProducts => {
@@ -251,9 +246,8 @@ function SpeczCatalogs() {
                 label="Description"
                 multiline
                 minRows={3}
-                value={data.param.description}
-                onChange={handleInputValue}
-                onBlur={handleInputValue}
+                value={description}
+                onChange={event => setDescription(event.target.value)}
                 error={!!fieldErrors.description}
                 helperText={fieldErrors.description}
                 sx={{
@@ -386,7 +380,11 @@ function SpeczCatalogs() {
               >
                 Clear form
               </Button>
-              <Button variant="contained" onClick={handleRun}>
+              <Button
+                variant="contained"
+                onClick={handleRun}
+                disabled={!pipeline}
+              >
                 Run
               </Button>
             </Box>

@@ -204,6 +204,16 @@ Synchronize pipelines in the database:
 docker compose run backend python manage.py sync_pipelines 
 ```
 
+For the Combine Redshift Catalogs upgrade, deploy the updated orchestration and
+PzServer app together. Refresh the `combine_redshift_dedup` System config in the
+Django admin after upgrading the pipeline. `sync_pipelines` loads defaults from
+each configured pipeline schema and replaces the saved System config. Preserve
+any production settings before running it and reapply them in the new sections
+(`param.run`, `param.filters`, `param.preparation`, `param.diagnostics`, and
+`param.output`). Use a `param.run.flags_translation_file` path readable by the
+pipeline worker. The updated Python client accepts this nested configuration
+and uploads a custom flags file when one is selected.
+
 Initialize orchestrator:
 ```
 docker compose up orchestrator
