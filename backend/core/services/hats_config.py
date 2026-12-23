@@ -141,6 +141,18 @@ def _overlay_public_values(default_value, editable_value, path=(), warnings=None
     if warnings is None:
         warnings = []
 
+    if path == ("input", "spatial_filter"):
+        # A spatial filter is a tagged union. Parameters belong to its selected mode.
+        result = deepcopy(editable_value)
+        if (
+            isinstance(result, Mapping)
+            and result.get("type") == "named_field"
+            and isinstance(default_value, Mapping)
+            and "registry_path" in default_value
+        ):
+            result["registry_path"] = deepcopy(default_value["registry_path"])
+        return result
+
     if isinstance(default_value, Mapping) and isinstance(editable_value, Mapping):
         result = deepcopy(default_value)
         for key, child in editable_value.items():
