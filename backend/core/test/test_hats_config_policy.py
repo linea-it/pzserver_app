@@ -164,6 +164,76 @@ class HatsConfigPolicyTestCase(SimpleTestCase):
         )
         self.assertEqual("slurm", hydrated["execution"]["executor"])
 
+    def test_hydrate_preserves_spatial_filter_and_protects_registry_path(self):
+        filters = (
+            {"type": "cone", "ra": 150.1, "dec": 2.1, "radius": 30, "unit": "arcmin"},
+            {"type": "named_field", "name": "DDF COSMOS"},
+            {"type": "tract", "column": "region_id", "values": [3828, 3830]},
+        )
+        for spatial_filter in filters:
+            with self.subTest(mode=spatial_filter["type"]):
+                editable_filter = deepcopy(spatial_filter)
+                if spatial_filter["type"] == "named_field":
+                    editable_filter["registry_path"] = "/private/custom-fields.yml"
+                result = hydrate_for_execution(
+                    {"input": {"spatial_filter": editable_filter}}, self.default_config
+                )
+                self.assertEqual(
+                    spatial_filter, result.config["input"]["spatial_filter"]
+                )
+                self.assertEqual(
+                    self.default_config["input"]["catalog_path"],
+                    result.config["input"]["catalog_path"],
+                )
+                if spatial_filter["type"] == "named_field":
+                    self.assertTrue(
+                        any("input.spatial_filter.registry_path" in warning for warning in result.warnings)
+                    )
+
+    def test_spatial_filter_null_disables_release_default(self):
+        self.default_config["input"]["spatial_filter"] = {
+            "type": "named_field",
+            "name": "DDF COSMOS",
+            "registry_path": "/datasets/fields.yml",
+        }
+        result = hydrate_for_execution(
+            {"input": {"spatial_filter": None}}, self.default_config
+        )
+        self.assertIsNone(result.config["input"]["spatial_filter"])
+
+    def test_spatial_filter_mode_change_replaces_parameters(self):
+        cone = {"type": "cone", "ra": 150.1, "dec": 2.1, "radius": 1}
+        self.default_config["input"]["spatial_filter"] = cone
+        tract = {"type": "tract", "values": [3828]}
+        result = hydrate_for_execution(
+            {"input": {"spatial_filter": tract}}, self.default_config
+        )
+        self.assertEqual(tract, result.config["input"]["spatial_filter"])
+        self.assertEqual(cone, self.default_config["input"]["spatial_filter"])
+        self.assertEqual(
+            cone, hydrate_for_execution({"input": {}}, self.default_config).config["input"]["spatial_filter"]
+        )
+
+    def test_named_field_keeps_only_server_registry_path(self):
+        self.default_config["input"]["spatial_filter"] = {
+            "type": "named_field", "name": "DDF COSMOS", "registry_path": "/datasets/fields.yml"
+        }
+        result = hydrate_for_execution(
+            {"input": {"spatial_filter": {
+                "type": "named_field", "name": "DDF ECDFS", "registry_path": "/tmp/private.yml"
+            }}},
+            self.default_config,
+        )
+        self.assertEqual(
+            {"type": "named_field", "name": "DDF ECDFS", "registry_path": "/datasets/fields.yml"},
+            result.config["input"]["spatial_filter"],
+        )
+        tract = {"type": "tract", "values": [3828]}
+        result = hydrate_for_execution(
+            {"input": {"spatial_filter": tract}}, self.default_config
+        )
+        self.assertEqual(tract, result.config["input"]["spatial_filter"])
+
     def test_hydrate_ignores_protected_fields_and_applies_other_edits(self):
         editable = sanitize_for_frontend(self.default_config)
         editable["input"]["catalog_path"] = "/etc/passwd"

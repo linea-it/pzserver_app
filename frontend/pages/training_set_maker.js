@@ -28,6 +28,13 @@ import { useTheme } from '@mui/system'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import SpatialFilterEditor from '../components/spatial/SpatialFilterEditor'
+import {
+  createSpatialDraft,
+  spatialDraftToConfig,
+  spatialConfigToDraft,
+  validateSpatialFilter
+} from '../utils/spatialFilter'
 import NNeighbors from '../components/NNeighbors'
 import SearchField from '../components/SearchField'
 import SearchRadius from '../components/SearchRadius'
@@ -64,6 +71,11 @@ function TrainingSetMaker() {
   const [releases, setReleases] = useState([])
   const [fluxes, setFluxes] = useState([])
   const [dereddening, setDereddening] = useState([])
+  const [spatialDraft, setSpatialDraft] = useState(createSpatialDraft)
+  const spatialConfig = useMemo(
+    () => spatialDraftToConfig(spatialDraft),
+    [spatialDraft]
+  )
   const [hatsConfigTemplate, setHatsConfigTemplate] = useState(null)
   const [isHatsConfigLoading, setIsHatsConfigLoading] = useState(false)
   const [hatsConfigMode, setHatsConfigMode] = useState('basic')
@@ -110,13 +122,15 @@ function TrainingSetMaker() {
       customizeHatsConfig(hatsConfigTemplate, {
         flux: selectedFluxName,
         dereddening: data?.param?.dereddening,
-        useMagnitude: convertFluxToMag
+        useMagnitude: convertFluxToMag,
+        spatialFilter: spatialConfig
       }),
     [
       convertFluxToMag,
       data?.param?.dereddening,
       hatsConfigTemplate,
-      selectedFluxName
+      selectedFluxName,
+      spatialConfig
     ]
   )
 
@@ -139,7 +153,12 @@ function TrainingSetMaker() {
     setAdvancedYaml(yaml)
 
     try {
-      setAdvancedHatsConfig(parseHatsConfig(yaml))
+      const config = parseHatsConfig(yaml)
+      const errors = validateSpatialFilter(config.input?.spatial_filter)
+      if (Object.keys(errors).length) {
+        throw new Error(Object.values(errors).join(' '))
+      }
+      setAdvancedHatsConfig(config)
       setAdvancedYamlError('')
     } catch (error) {
       setAdvancedYamlError(error.message)
@@ -149,6 +168,10 @@ function TrainingSetMaker() {
   const handleFormatAdvancedYaml = () => {
     try {
       const config = parseHatsConfig(advancedYaml)
+      const errors = validateSpatialFilter(config.input?.spatial_filter)
+      if (Object.keys(errors).length) {
+        throw new Error(Object.values(errors).join(' '))
+      }
       setAdvancedYaml(serializeHatsConfig(config))
       setAdvancedHatsConfig(config)
       setAdvancedYamlError('')
@@ -169,11 +192,16 @@ function TrainingSetMaker() {
 
   const handleAdvancedEditingChange = event => {
     const enabled = event.target.checked
-    setAdvancedEditingEnabled(enabled)
-
     if (!enabled) {
-      handleResetAdvancedYaml()
+      try {
+        const config = parseHatsConfig(advancedYaml)
+        setSpatialDraft(spatialConfigToDraft(config.input?.spatial_filter))
+      } catch (error) {
+        setAdvancedYamlError(error.message)
+        return
+      }
     }
+    setAdvancedEditingEnabled(enabled)
   }
 
   useEffect(() => {
@@ -186,6 +214,7 @@ function TrainingSetMaker() {
     async release => {
       const requestId = hatsConfigRequestId.current + 1
       hatsConfigRequestId.current = requestId
+      setSpatialDraft(createSpatialDraft())
       setHatsConfigTemplate(null)
       setHatsConfigMode('basic')
       setAdvancedEditingEnabled(false)
@@ -430,6 +459,16 @@ function TrainingSetMaker() {
       return
     }
 
+    const spatialErrors = validateSpatialFilter(
+      hatsConfig.input?.spatial_filter
+    )
+    if (Object.keys(spatialErrors).length) {
+      setSnackbarMessage(Object.values(spatialErrors).join(' '))
+      setSnackbarColor(theme.palette.error.main)
+      setSnackbarOpen(true)
+      return
+    }
+
     setIsSubmitting(true)
 
     const sanitizedCatalogName = combinedCatalogName
@@ -468,7 +507,13 @@ function TrainingSetMaker() {
             flux_type: selectedFluxName,
             dereddening: data.param.dereddening,
             convert_flux_to_mag: convertFluxToMag,
-            hats_config: hatsConfig
+            hats_config: {
+              ...hatsConfig,
+              input: {
+                ...hatsConfig.input,
+                spatial_filter: hatsConfig.input?.spatial_filter ?? null
+              }
+            }
           }
         },
         output_format: outputFormat,
@@ -770,6 +815,11 @@ function TrainingSetMaker() {
                         </Typography>
                       </Box>
                     </Grid>
+                    <SpatialFilterEditor
+                      value={spatialDraft}
+                      onChange={setSpatialDraft}
+                      disabled={advancedEditingEnabled}
+                    />
                   </>
                 ) : (
                   <Box>

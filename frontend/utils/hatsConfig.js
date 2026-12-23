@@ -63,7 +63,7 @@ const createInvalidHandling = useMagnitude => {
 
 export const customizeHatsConfig = (
   template,
-  { flux, dereddening, useMagnitude }
+  { flux, dereddening, useMagnitude, spatialFilter }
 ) => {
   if (!template) return null
 
@@ -119,6 +119,10 @@ export const customizeHatsConfig = (
     }
   }
 
+  if (spatialFilter !== undefined) {
+    config.input = { ...(config.input || {}) }
+    config.input.spatial_filter = spatialFilter
+  }
   return config
 }
 
